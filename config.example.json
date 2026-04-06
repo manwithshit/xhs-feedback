@@ -1,0 +1,9 @@
+{
+  "obsidian_root": "/path/to/your/ObsidianVault",
+  "published_dir": "60_Published/xiaohongshu",
+  "drafts_dir": "50_Temp/drafts",
+  "report_dir": "40_Reference/performance",
+  "cookies_path": "./creator_cookies.json",
+  "stealth_js_path": "./stealth.min.js",
+  "data_dir": "/tmp/xhs_metrics"
+}

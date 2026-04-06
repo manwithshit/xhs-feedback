@@ -1,0 +1,57 @@
+# ==============================
+# 🔐 敏感凭证（核心）
+# ==============================
+
+# 小红书登录态 cookies — 可直接登录创作者中心
+*cookies*.json
+*storage_state*.json
+*accounts*.json
+
+# 配置文件（含路径等个人信息）
+config.json
+!config.example.json
+
+# ==============================
+# 📦 运行时文件
+# ==============================
+
+# 采集的原始数据（个人数据）
+xhs_metrics_raw.json
+
+# 发布相关记录
+publish_*.json
+
+# 日志
+*.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+
+# 虚拟环境
+venv/
+.venv/
+ENV/
+
+# ==============================
+# 🖥️ 二进制 & 系统文件
+# ==============================
+
+# 编译的二进制文件
+*-darwin-arm64*
+*.tar.gz
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
