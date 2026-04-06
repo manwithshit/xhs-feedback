@@ -493,14 +493,59 @@ def update_yaml(file_path, metrics, now_str):
     return True
 
 
+def find_main_file(d):
+    """按优先级查找目录中的主文件（用于 metrics 写入）
+    优先级：index.md → *终稿* → *final* → *视频脚本* → 01_*.md → 任意有 YAML 的 .md
+    """
+    # 1. 标准 index.md
+    idx = d / 'index.md'
+    if idx.exists():
+        return idx
+
+    md_files = sorted(d.glob('*.md'))
+    if not md_files:
+        return None
+
+    # 2. 终稿 / final
+    for pattern in ['*终稿*', '*final*', '*Final*']:
+        matches = list(d.glob(pattern + '.md'))
+        if matches:
+            return matches[0]
+
+    # 3. 视频脚本
+    for f in md_files:
+        if '视频脚本' in f.name:
+            return f
+
+    # 4. 编号开头（01_*.md）
+    for f in md_files:
+        if re.match(r'^\d{2}_', f.name):
+            return f
+
+    # 5. 任意有 YAML frontmatter 的 .md
+    for f in md_files:
+        try:
+            with open(f, 'r', encoding='utf-8') as fh:
+                if fh.read(4).startswith('---'):
+                    return f
+        except:
+            pass
+
+    # 6. 兜底：第一个 .md
+    return md_files[0] if md_files else None
+
+
 def build_index(dirs):
     index = []
     for d in dirs:
         mds = []
+        main_file = find_main_file(d)
         files = sorted(d.glob('*.md'))
-        idx_file = d / 'index.md'
-        if idx_file.exists():
-            files = [idx_file] + [f for f in files if f.name != 'index.md']
+
+        # 主文件排在第一位
+        if main_file:
+            files = [main_file] + [f for f in files if f != main_file]
+
         for f in files:
             fm, body = read_file_info(f)
             with open(f, 'r') as fh:
@@ -651,6 +696,32 @@ def generate_report(paths, report_data, notes):
         ])
         for r in no_match:
             lines.append(f"- {r['title']} ({r.get('date', '?')})")
+
+    # 覆盖率检查：扫描 Published 目录，找出没有 metrics 的子目录
+    uncovered = []
+    if paths["published_dir"].exists():
+        for sub in sorted(paths["published_dir"].iterdir()):
+            if not sub.is_dir() or sub.name.startswith('.'):
+                continue
+            main = find_main_file(sub)
+            if not main:
+                uncovered.append((sub.name, '无 .md 文件'))
+                continue
+            fm, _ = read_file_info(main)
+            if 'metrics' not in open(main, 'r', encoding='utf-8').read():
+                uncovered.append((sub.name, f'主文件 {main.name} 无 metrics'))
+
+    if uncovered:
+        lines.extend([
+            "\n---\n",
+            "## 五、覆盖率检查\n",
+            "> 以下 Published 目录尚未写入 metrics 数据\n",
+            "| 目录 | 问题 |",
+            "|------|------|",
+        ])
+        for name, issue in uncovered:
+            lines.append(f"| {name} | {issue} |")
+        print(f"⚠️  {len(uncovered)} 个目录尚未覆盖 metrics")
 
     lines.extend([
         "\n---\n",
